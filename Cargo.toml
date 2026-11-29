@@ -1,0 +1,43 @@
+[package]
+name = "macsweep"
+version = "0.1.0"
+edition = "2021"
+authors = ["kimi"]
+description = "Native macOS mailbox cleaner: finds sales/promo senders, unsubscribes, and sweeps your Gmail inbox"
+license = "MIT"
+repository = "https://github.com/skyjuice/MacSweep"
+
+[lib]
+name = "macsweep"
+path = "src/lib.rs"
+
+[[bin]]
+name = "macsweep"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+objc2 = "0.5"
+objc2-app-kit = { version = "0.2", features = ["NSApplication", "NSColor", "NSGraphics", "NSResponder", "NSView", "NSVisualEffectView", "NSWindow", "NSAppearance"] }
+objc2-foundation = { version = "0.2", features = ["NSGeometry", "NSString"] }
+tao = "0.30"
+wry = "0.47"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+clap = { version = "4", features = ["derive"] }
+dirs = "6"
+imap = "2.4"
+lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "native-tls", "builder"] }
+mail-parser = "0.9"
+native-tls = "0.2"
+regex = "1"
+reqwest = { version = "0.12", features = ["blocking", "json"] }
+rpassword = "7"
+rusqlite = { version = "0.32", features = ["bundled"] }
+security-framework = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2"
+percent-encoding = "2"
+
+[dev-dependencies]
+tempfile = "3"
