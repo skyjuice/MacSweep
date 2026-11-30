@@ -16,12 +16,22 @@ Full scope, UX and roadmap: [`docs/SCOPE.md`](docs/SCOPE.md).
 
 ## Install the app
 
+**From a release (Apple Silicon):** download `MacSweep-v*-arm64.dmg` from
+[Releases](../../releases), open it and drag **MacSweep** to **Applications**.
+Builds are signed with a Developer ID. If a build isn't notarized yet, macOS blocks the first launch:
+right-click MacSweep → **Open** → **Open** (or System Settings → Privacy & Security → **Open Anyway**), or run
+`xattr -dr com.apple.quarantine /Applications/MacSweep.app` once.
+
+**From source** (needs Rust: `curl https://sh.rustup.rs -sSf | sh`):
+
 ```bash
 ./scripts/install.sh
 ```
 
 This builds `MacSweep.app` (Liquid Glass UI, same shell as MacMouse), installs it to `/Applications` and opens it.
 On first launch, macOS asks whether MacSweep can use its Keychain items: click **Always Allow**.
+On a new Mac the setup sheet walks you through the Gmail App Password and the OpenRouter key; both stay in that
+Mac's Keychain. Scan data is per-Mac (local SQLite), so run a scan there first.
 The app and the CLI share the same local database, so an existing scan shows up immediately.
 
 Sections: **Overview** (scan ring, health tiles, recommendations) · **Senders** (search, filters, per-sender
