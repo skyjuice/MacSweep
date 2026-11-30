@@ -1,0 +1,59 @@
+<div class="drag-strip" id="top-drag-strip" aria-hidden="true"></div>
+
+<div class="window">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-caustic" aria-hidden="true"></div>
+    <div class="sidebar-grain" aria-hidden="true"></div>
+
+    <div class="brand" id="brand-drag" title="Drag window">
+      <span class="brand-mark sweep" id="brand-icon" aria-hidden="true"></span>
+      <div class="brand-copy">
+        <span class="brand-name">MacSweep</span>
+        <span class="brand-sub">
+          <span class="status-dot" id="brand-dot"></span>
+          <span id="brand-subtext">Starting…</span>
+        </span>
+      </div>
+    </div>
+
+    <nav aria-label="Sections" id="navigation"></nav>
+
+    <div class="sidebar-bottom">
+      <div class="device-card">
+        <div class="device-card-head">
+          <label>Account</label>
+          <span class="device-status-tag">
+            <span class="status-dot" id="acct-dot"></span>
+            <span id="acct-tag">Gmail</span>
+          </span>
+        </div>
+        <p id="acct-email" class="mono-path">Not connected</p>
+        <p id="acct-desc">Connect Gmail to start.</p>
+        <div class="device-caps" id="acct-caps"></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="main-scroll" id="main-scroll">
+      <div class="section-shell" id="section-shell">
+        <header class="section-top">
+          <div>
+            <h1 id="section-title">Overview</h1>
+            <p id="section-description"></p>
+          </div>
+          <div class="od-cluster" id="section-actions"></div>
+        </header>
+        <div id="banner-slot"></div>
+        <div class="settings" id="content"></div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span id="footer-status">Stored locally · secrets in macOS Keychain</span>
+      <span id="feedback" role="status" aria-live="polite"></span>
+    </footer>
+  </main>
+</div>
+
+<div id="sheet-root"></div>
