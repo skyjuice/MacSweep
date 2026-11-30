@@ -772,22 +772,22 @@ function mockBackend(m) {
     snippet: 'Black Friday deals up to 70% off…', category: 'marketing', prob: 0.97, relevant: 0.05, salesiness: 2.8, decidedBy: 'jev',
     why: `Marketing (97%) · ${count} emails, opened 1 (3%) · never opened · one-click unsubscribe · salesiness 2.8/3`, rec: dec, auto: dec === 'unsubscribe', decision: dec, userDecision: null, status: 'active', ...extra });
   const senders = [
-    mk(1, 'UNIQLO Malaysia', 'enews@my.uniqlo.com', 83, 'unsubscribe', 'oneclick'),
-    mk(2, 'Samsung Malaysia', 'samsungelectronics@my.email.samsung.com', 53, 'unsubscribe', 'oneclick'),
-    mk(3, 'Steam', 'noreply@steampowered.com', 55, 'unsubscribe', 'body_link', { auto: false }),
-    mk(4, "Levi's® Red Tab™", 'noreply@levi.com.my', 19, 'block', 'none', { auto: false }),
-    mk(5, 'Better Stack', 'alerts@alerts.betterstack.com', 302, 'keep', 'none', { category: 'transactional', locked: true, lockReason: 'classified as transactional', auto: false }),
-    mk(6, 'GitHub', 'notifications@github.com', 156, 'review', 'oneclick', { category: 'social', auto: false, relevant: 0.43 }),
-    mk(7, 'AppSumo', 'support@appsumo.com', 93, 'unsubscribe', 'oneclick', { status: 'unsubscribed' }),
+    mk(1, 'Northwind Outlet', 'deals@mail.northwind-outlet.example', 87, 'unsubscribe', 'oneclick'),
+    mk(2, 'Contoso Electronics', 'news@e.contoso.example', 61, 'unsubscribe', 'oneclick'),
+    mk(3, 'Fabrikam Games', 'noreply@fabrikam-games.example', 48, 'unsubscribe', 'body_link', { auto: false }),
+    mk(4, 'Tailspin Apparel', 'hello@tailspin-apparel.example', 22, 'block', 'none', { auto: false }),
+    mk(5, 'Woodgrove Bank', 'alerts@woodgrove-bank.example', 140, 'keep', 'none', { category: 'transactional', locked: true, lockReason: 'classified as transactional', auto: false, readRate: 0.62 }),
+    mk(6, 'Code Forge', 'notifications@codeforge.example', 120, 'review', 'oneclick', { category: 'social', auto: false, relevant: 0.43, readRate: 0.22 }),
+    mk(7, 'Adventure Works', 'promo@adventure-works.example', 95, 'unsubscribe', 'oneclick', { status: 'unsubscribed' }),
   ];
   switch (m.cmd) {
     case 'state': return reply({ email: 'you@gmail.com', gmailReady: true, aiReady: true, keyMasked: 'sk-or-v1-…b1c2', surface: 'liquid', tone: 'auto', dbPath: '~/Library/Application Support/MacSweep/macsweep.sqlite', lastScan: '2026-11-29',
-      stats: { senders: 532, emails: 5000, bytes: 309_000_000, classified: 532, unsubscribe: 269, block: 34, review: 25, keep: 203, auto: 34, suspect: 3, locked: 201, unsubscribed: 1, needsUser: 0, blocked: 0, failed: 0 },
-      methods: [{ method: 'oneclick', label: 'one-click unsubscribe', senders: 274, emails: 3371, bytes: 1 }, { method: 'none', label: 'no unsubscribe option', senders: 189, emails: 1122, bytes: 1 }, { method: 'body_link', label: 'unsubscribe link in body', senders: 44, emails: 342, bytes: 1 }, { method: 'mailto', label: 'unsubscribe by email', senders: 13, emails: 83, bytes: 1 }, { method: 'http', label: 'unsubscribe page (header)', senders: 12, emails: 82, bytes: 1 }],
-      cleaned: { archived: 258, bytes: 20_200_000 } });
+      stats: { senders: 480, emails: 4200, bytes: 268_000_000, classified: 480, unsubscribe: 241, block: 29, review: 22, keep: 188, auto: 41, suspect: 4, locked: 176, unsubscribed: 1, needsUser: 0, blocked: 0, failed: 0 },
+      methods: [{ method: 'oneclick', label: 'one-click unsubscribe', senders: 251, emails: 2890, bytes: 1 }, { method: 'none', label: 'no unsubscribe option', senders: 162, emails: 930, bytes: 1 }, { method: 'body_link', label: 'unsubscribe link in body', senders: 39, emails: 260, bytes: 1 }, { method: 'mailto', label: 'unsubscribe by email', senders: 15, emails: 70, bytes: 1 }, { method: 'http', label: 'unsubscribe page (header)', senders: 13, emails: 50, bytes: 1 }],
+      cleaned: { archived: 312, bytes: 24_600_000 } });
     case 'senders': return reply(senders);
     case 'plan': return reply(senders.filter(s => s.status === 'active' && (s.decision === 'unsubscribe' || s.decision === 'block')).map(s => ({ id: s.id, address: s.address, name: s.name, group: s.method === 'oneclick' ? 'oneclick' : s.method === 'body_link' ? 'page' : 'block', step: '', auto: s.auto, userChoice: false, emails: s.count, note: null })));
-    case 'history': return reply({ runs: [{ runId: 1, date: '2026-11-29', archived: 258, undoable: 258, senders: [{ address: 'support@appsumo.com', emails: 258 }] }], attempts: [{ runId: 1, date: '2026-11-29', address: 'support@appsumo.com', method: 'oneclick', outcome: 'unsubscribed', http: 200 }] });
+    case 'history': return reply({ runs: [{ runId: 1, date: '2026-11-29', archived: 312, undoable: 312, senders: [{ address: 'promo@adventure-works.example', emails: 312 }] }], attempts: [{ runId: 1, date: '2026-11-29', address: 'promo@adventure-works.example', method: 'oneclick', outcome: 'unsubscribed', http: 200 }] });
     case 'onboardingCopy': return reply({ steps: [{ title: 'Welcome to MacSweep', body: 'Preview mode.' }, { title: 'Turn on 2-Step Verification', body: 'Required by Google for App Passwords.', link: { label: 'Open', url: '#' } }, { title: 'Create an App Password', body: 'Name it MacSweep.', link: { label: 'Open', url: '#' } }], openrouterGuide: [] });
     case 'aiConfig': return reply({ keyMasked: 'sk-or-v1-…b1c2', fields: [{ key: 'jev_model', value: 'typesafe/jev-1.13', help: 'Jev slug', isDefault: true }, { key: 'analyst_model', value: 'anthropic/claude-haiku-5.5', help: 'Cheap chat model', isDefault: true }, { key: 'max_cost_per_run', value: '0.5', help: 'Budget guard (USD)', isDefault: true }] });
     default: return reply({});

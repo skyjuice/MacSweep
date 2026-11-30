@@ -1,80 +1,170 @@
 # MacSweep
 
-A native macOS mailbox cleaner, part of the skyjuice Mac Utility Suite (MacBar · MacMouse · MacSweep).
-It finds the sales and promo senders cluttering Gmail, explains **why each one is still in your inbox**,
-works out **whether and how you can unsubscribe**, and (from P1) unsubscribes and sweeps old mail.
+A native macOS **Gmail cleaner** written in **Rust**, styled with Apple's **Liquid Glass** and **Frosted Glass** design languages. It works like CCleaner for your inbox:
 
-- **No OpenRouter account?** Onboarding (or `macsweep ai key`) walks you through sign-up, adding ~$5 credit, and
-  creating a spend-limited key just for MacSweep.
-- **AI:** [Jev](https://openrouter.ai/typesafe/jev-1.13) (typed decisions, ~$0.02 per full scan), paired with a cheap
-  analyst model that is only called when Jev is unsure. Both use one OpenRouter key.
-- **Gmail access:** an **App Password** (16 letters, MacSweep-only, revocable). Your Google password is never used.
-- **Storage:** local SQLite in `~/Library/Application Support/MacSweep/`. Secrets live in the **macOS Keychain**.
-- **Scan is read-only** (`EXAMINE` + `BODY.PEEK`). Only `clean` changes anything: it unsubscribes (RFC 8058 one-click POST, or an email via Gmail SMTP) and **archives** mail (moves it from INBOX to All Mail; never deletes it, never moves starred mail). Every action is logged and `undo` can reverse it.
+1. **Scan** finds every sender in your inbox.
+2. MacSweep explains **why each one is still there**.
+3. It works out **whether and how you can unsubscribe**.
+4. **Clean** unsubscribes and archives the old mail, and you can undo it.
 
-Full scope, UX and roadmap: [`docs/SCOPE.md`](docs/SCOPE.md).
+MacSweep runs entirely on your Mac. It talks to Gmail over IMAP using a revocable **App Password** (never your Google password), stores everything in local **SQLite**, keeps secrets in the **macOS Keychain**, and uses the AI only to classify senders. It never uses the AI for safety decisions.
 
-## Install the app
+> **Part of the Mac Utility Suite by [`skyjuice`](https://github.com/skyjuice):** the same native shell as **[MacMouse](https://github.com/skyjuice/MacMouse)** and **[MacBar](https://github.com/skyjuice/MacBar)**.
 
-**From a release (Apple Silicon):** download `MacSweep-v*-arm64.dmg` from
-[Releases](../../releases), open it and drag **MacSweep** to **Applications**.
-Builds are signed with a Developer ID. If a build isn't notarized yet, macOS blocks the first launch:
-right-click MacSweep → **Open** → **Open** (or System Settings → Privacy & Security → **Open Anyway**), or run
-`xattr -dr com.apple.quarantine /Applications/MacSweep.app` once.
+---
 
-**From source** (needs Rust: `curl https://sh.rustup.rs -sSf | sh`):
+## Screenshots
+
+<p align="center">
+  <strong>Overview: scan ring, inbox health and recommendations (Dark Liquid Glass)</strong><br/><br/>
+  <img src="docs/screenshots/overview-dark.png" alt="MacSweep Overview in Dark Liquid Glass" width="840" />
+</p>
+
+| Senders: why it's still here (Light) | Clean plan (Frosted Glass) | Onboarding: Gmail App Password |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/senders-light.png" alt="MacSweep Senders list with per-sender decisions" width="290" /> | <img src="docs/screenshots/clean-frosted-dark.png" alt="MacSweep Clean plan grouped by unsubscribe method" width="290" /> | <img src="docs/screenshots/onboarding-light.png" alt="MacSweep onboarding sheet for Gmail App Password" width="290" /> |
+
+<sub>Screenshots use fictional demo data.</sub>
+
+---
+
+## What it does
+
+- **Read-only scan.** MacSweep opens your inbox with `EXAMINE` and fetches with `BODY.PEEK`, so nothing is marked read, moved or clicked. It reads the headers of up to N recent emails, samples one body per sender, and picks up Gmail's Promotions / Social / Updates tabs.
+- **Can it be unsubscribed?** For every sender MacSweep detects, from cheapest to most involved:
+
+  | Method | Source | How MacSweep acts |
+  |---|---|---|
+  | **One-click** | `List-Unsubscribe` + `List-Unsubscribe-Post: List-Unsubscribe=One-Click` ([RFC 8058](https://www.rfc-editor.org/rfc/rfc8058)) | A single HTTPS `POST`, no browser |
+  | **Email** | `List-Unsubscribe: <mailto:…>` ([RFC 2369](https://www.rfc-editor.org/rfc/rfc2369)) | Sends the unsubscribe email from your Gmail (SMTP, same App Password) |
+  | **Page** | An http(s) header link, or an "unsubscribe" link in the body | Opens it for you to finish (an AI page agent is planned) |
+  | **None** | Nothing found | **Block**: archive now, and archive new mail on every clean |
+- **Why is it still here?** Each sender gets one line, built from real stats (emails, how many you opened, last opened, Gmail tab) plus the AI verdict.
+- **Safety is deterministic.** These checks are code, never AI:
+  - Links are only clicked for mail that passes **DKIM or SPF**, and only over **HTTPS**.
+  - Suspect senders are archived, never clicked.
+  - **Never-touch locks**: people you wrote to, replied to or starred, plus receipts, OTPs and banks.
+- **Clean = Archive.** Mail leaves the Inbox but stays in **All Mail**. Nothing is deleted, starred mail is never moved, and every action is logged with Message-IDs so **Undo** can put it back.
+- **Follow-up.** New mail from senders you've handled is swept automatically. A sender that keeps mailing more than 3 days after unsubscribing is flagged as *ignored your unsubscribe* and blocked.
+
+## AI: Jev + a cheap analyst
+
+MacSweep uses [OpenRouter](https://openrouter.ai) with one key:
+
+- **[Jev](https://openrouter.ai/typesafe/jev-1.13)** (OpenRouter Decisions API) returns **typed** answers, not prose. For each sender it gives a `choice` (category), a `noul` (is this still useful to you?) and a `score` (how sales-heavy). That costs about **$0.0001 per sender**, or around $0.02–0.05 for a full inbox.
+- **Analyst:** a cheap chat model (configurable, default `anthropic/claude-haiku-5.5`) is only called when Jev is unsure: it refused, its confidence was low, the top two categories were close, or relevance was undecided.
+- Only the **sender, subject lines and a 300-character preview** are sent. Full emails and attachments never leave your Mac.
+- There's a **budget guard** (default $0.50 per run), an analyst circuit breaker, and every threshold can be configured.
+
+## Automation criteria
+
+A sender is **auto-eligible** only when *all* of these are true:
+- One-click or email unsubscribe is available.
+- The sender authenticates, and the link is HTTPS.
+- Jev says `marketing` with at least 90% confidence, usefulness is at most 0.10, and salesiness is at least 2.
+- At least 5 emails, and none opened in 90 days.
+- You've never replied, starred, or emailed them.
+- No lock applies.
+
+Everything else waits for you to review it.
+
+---
+
+## Requirements
+
+- **macOS 13 Ventura or newer**, Apple Silicon (prebuilt release) or build from source
+- A **Gmail** account with **2-Step Verification** (required by Google for App Passwords)
+- An **OpenRouter** account and API key, needed only for AI classification. The setup sheet walks you through creating one.
+
+## Installation
+
+### Option 1: Download a release
+
+1. Download `MacSweep-v*-arm64.dmg` from **[Releases](https://github.com/skyjuice/MacSweep/releases/latest)**.
+2. Open it and drag **MacSweep** into **Applications**.
+3. Builds are signed with a Developer ID. If a build isn't notarized yet, macOS blocks the first launch. Either right-click MacSweep → **Open** → **Open** (or System Settings → Privacy & Security → **Open Anyway**), or run this once:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/MacSweep.app
+   ```
+
+### Option 2: Build from source
 
 ```bash
+git clone https://github.com/skyjuice/MacSweep.git
+cd MacSweep
 ./scripts/install.sh
 ```
 
-This builds `MacSweep.app` (Liquid Glass UI, same shell as MacMouse), installs it to `/Applications` and opens it.
-On first launch, macOS asks whether MacSweep can use its Keychain items: click **Always Allow**.
-On a new Mac the setup sheet walks you through the Gmail App Password and the OpenRouter key; both stay in that
-Mac's Keychain. Scan data is per-Mac (local SQLite), so run a scan there first.
-The app and the CLI share the same local database, so an existing scan shows up immediately.
+You need the Rust toolchain (`curl https://sh.rustup.rs -sSf | sh`) and the Xcode Command Line Tools. The script builds a release binary, renders the app icon, bundles and signs `MacSweep.app`, installs it to `/Applications` and opens it.
 
-Sections: **Overview** (scan ring, health tiles, recommendations) · **Senders** (search, filters, per-sender
-Unsubscribe / Block / Keep) · **Clean** (plan with checkboxes, live log, undo) · **History** (runs + attempts, undo)
-· **AI** (key, test, classify, models & thresholds) · **Settings** (glass style, appearance, account, data).
+### First launch
 
-## CLI quick start
+1. **Gmail:** turn on 2-Step Verification, create an **App Password** named "MacSweep" at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), and paste the 16 letters. MacSweep tests a read-only login before saving it.
+2. **OpenRouter:** paste your key, or choose *I need an account* for a 3-step guide (sign up → add a little credit → create a key with a spend limit).
+3. When macOS asks whether MacSweep may use its Keychain items, click **Always Allow**.
+4. **Scan → Classify → Clean.**
+
+To revoke access at any time, delete the App Password on Google and the key on OpenRouter. *Settings → Forget* removes both from the Keychain.
+
+---
+
+## Command line
+
+The same engine is available as a CLI:
 
 ```bash
-cargo build --release
-./target/release/macsweep onboard              # guided: 2-Step → App Password → test → OpenRouter key → models
-./target/release/macsweep scan                 # last 365 days, newest 5000 INBOX emails (--days / --max)
-./target/release/macsweep report               # % of senders per unsubscribe method, safety, locks
-./target/release/macsweep classify --limit 20  # Jev verdicts (+ analyst when unsure); add --show-state to see what's sent
-./target/release/macsweep senders --limit 40   # per-sender: method, safety, recommendation, "why still here"
-./target/release/macsweep clean --dry-run      # the plan: what gets unsubscribed/archived, changes nothing
-./target/release/macsweep clean --limit 1      # do it for one sender first; then --auto-only; then everything
-./target/release/macsweep decide grab keep     # override: unsubscribe | block | keep | auto
-./target/release/macsweep history              # every unsubscribe attempt and archive action
-./target/release/macsweep undo --last          # put archived mail back (sender becomes keep)
-./target/release/macsweep ai                   # AI config: models, thresholds, budget, key status
-./target/release/macsweep ai guide             # how to create an OpenRouter account + key
-./target/release/macsweep ai key               # guided: add/replace the OpenRouter key
-./target/release/macsweep ai set analyst_model none   # e.g. Jev only; `ai reset` to undo
-./target/release/macsweep doctor               # check Keychain, Gmail login, key, both models
-./target/release/macsweep forget               # remove secrets from Keychain
+macsweep onboard                      # guided setup (App Password + OpenRouter key → Keychain)
+macsweep scan [--days 365 --max 5000] # read-only scan
+macsweep report                       # unsubscribe methods, safety, verdicts
+macsweep classify --limit 600         # Jev (+ analyst when unsure), budget-guarded
+macsweep senders --sort unread        # per-sender method, safety, recommendation, "why"
+macsweep decide <pattern> <unsubscribe|block|keep|auto>
+macsweep clean --dry-run              # the plan; changes nothing
+macsweep clean [--auto-only] [--sender X] [--exclude Y] [--limit N] [--open-pages]
+macsweep history                      # every unsubscribe attempt and archive action
+macsweep undo --last | --run N | --sender X
+macsweep ai [show|set|reset|key|models|test|guide]
+macsweep doctor                       # Keychain, Gmail login, key, both models
 ```
 
-Optional: `cargo install --path .` to put `macsweep` on your PATH.
+Inside the app bundle the binary is at `/Applications/MacSweep.app/Contents/MacOS/macsweep`. Running it with no command opens the app.
 
-## What the scan answers per sender
+## How it's built
 
-| Question | Source |
+| Layer | Crates / frameworks |
 |---|---|
-| Is there an unsubscribe button? | `List-Unsubscribe` header (RFC 2369) or an "unsubscribe" link in the latest email body |
-| Can it be clicked automatically? | **one-click** (RFC 8058 POST) or **mailto** = yes. Header/body page link = needs the page agent (P2). None = block rule. |
-| Is it safe to click? | DKIM/SPF pass, and the link is on the sender's own domain or a known ESP. Otherwise **block only**. |
-| Should it be touched at all? | Never-touch locks: you emailed, replied to or starred the sender; receipts/OTP/bank; Jev says transactional or personal |
-| Why is it still here? | Stats + Jev's typed answers, rendered as one sentence (+ the analyst's reason when escalated) |
+| Window | `tao` + `wry` (WKWebView) + `NSVisualEffectView` via `objc2`, the same shell and design tokens as MacMouse |
+| Mail | `imap` (Gmail over TLS), `mail-parser`, `lettre` (SMTP for mailto unsubscribes) |
+| AI | `reqwest` → OpenRouter Decisions (Jev) and chat completions (analyst) |
+| Storage | `rusqlite` (bundled SQLite) at `~/Library/Application Support/MacSweep/`, `security-framework` (Keychain) |
+
+The full design, covering safety rules, the AI pairing, automation levels and the roadmap, is in **[docs/SCOPE.md](docs/SCOPE.md)**.
+
+## Privacy
+
+- Your mail stays on Gmail. MacSweep stores metadata only (sender, subject, date, flags, unsubscribe headers, a 300-character preview per sender) in local SQLite.
+- Secrets live in the macOS Keychain only.
+- Sent to OpenRouter: sender, recent subject lines, a short preview and stats, for classification only. Run `macsweep classify --show-state` to see exactly what is sent.
+- There's no telemetry and no server.
 
 ## Development
 
 ```bash
-cargo test                      # unit + fake-mailbox scan + mock-OpenRouter tests (offline)
-cargo run --example probe       # live check with bogus creds: Gmail TLS + error mapping, OpenRouter reachability
+cargo test                      # unit tests, fake-mailbox scan, mock OpenRouter, clean/undo flow, GUI bridge
+cargo run -- --help             # CLI
+cargo run                       # app window
+./scripts/build_dmg.sh          # signed DMG
+./scripts/notarize.sh           # notarized DMG (needs: xcrun notarytool store-credentials MacSuiteNotary)
 ```
+
+Without the Rust backend (no `window.ipc`), the UI falls back to built-in demo data, which is handy for previewing UI changes in a browser.
+
+## Roadmap
+
+- Menu-bar mode with a weekly background scan and notifications
+- An AI page agent to finish "unsubscribe page" links (in a sandboxed WebView, with screenshots in History)
+- Gmail API option (real filters), plus iCloud / Outlook over generic IMAP
+
+## License
+
+[MIT](LICENSE)

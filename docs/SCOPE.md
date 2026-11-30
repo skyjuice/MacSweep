@@ -272,8 +272,8 @@ settings(key, value)
 
 | Phase | Scope | Exit criteria |
 |-------|-------|---------------|
-| **P0: Spike (1–2 days)**: ✅ built, waiting on a run against your real inbox | CLI only: Gmail IMAP login → header scan → SQLite → print senders grouped with their unsubscribe method. Run Jev call 1 on 20 senders. | Real numbers on what % of your senders have one-click, mailto, links, or nothing. Confirmed which fields jev-1.13 accepts, the real cost per sender, and whether the verdicts look right. |
-| **P1: MVP**: ✅ CLI + `MacSweep.app` (Overview, Senders, Clean, History, AI, Settings, onboarding) | MacMouse UI shell, Scan + Senders + Settings, LLM classification + *why still here*, **one-click + mailto** unsubscribe, sweep to Trash, History with Undo, Keychain | One full Scan → Clean cycle on your real inbox, nothing wrong touched |
+| **P0: Spike (1–2 days)**: ✅ done; validated on a real inbox (~5k emails, Jev 1.13 ≈ $0.0001/sender) | CLI only: Gmail IMAP login → header scan → SQLite → print senders grouped with their unsubscribe method. Run Jev call 1 on 20 senders. | Real numbers on what % of your senders have one-click, mailto, links, or nothing. Confirmed which fields jev-1.13 accepts, the real cost per sender, and whether the verdicts look right. |
+| **P1: MVP**: ✅ CLI + `MacSweep.app` (Overview, Senders, Clean, History, AI, Settings, onboarding) | MacMouse UI shell, Scan + Senders + Settings, LLM classification + *why still here*, **one-click + mailto** unsubscribe, archive to All Mail, History with Undo, Keychain | One full Scan → Clean cycle on a real inbox, nothing wrong touched |
 | **P2: Agent** | Hidden-WebView landing-page agent with screenshots, verification loop ("ignored your unsubscribe"), auto-block rules, plain-English rules | ≥70% of `http` / `body_link` senders resolved without the user |
 | **P3: Polish** | Menu-bar weekly scan + notifications, multi-account, Gmail API option, `.pkg`/`.dmg` + notarization (reuse MacMouse `scripts/`) | Installed in `/Applications`, Launch at Login |
 
